@@ -2,6 +2,8 @@
 
 A Python patcher that translates the menus, settings, and dialogs in Mechrevo's Dragon Performance Control Center (蛟龙游戏控制中心) into English. It supports the specific build of version 0.3.14 identified below. It runs on Windows with Python 3.8 or later and uses only the standard library.
 
+Also check out the [Control Center Extended English Patch](https://github.com/rdavydov/mechrevo-control-center-extended-english).
+
 ![English-patched Dragon Performance Control Center showing CPU, GPU, lighting, fan, and performance settings](screenshot.png)
 
 ## Windows executable
