@@ -345,6 +345,20 @@ def atomic_write(path, data, *, create_only=False):
             temporary_path.unlink(missing_ok=True)
 
 
+def default_folder():
+    location = Path(sys.executable) if getattr(sys, "frozen", False) else Path(__file__)
+    base = location.resolve().parent
+    candidates = [base / APP, base.parent / APP]
+    if base.name == APP:
+        candidates.insert(0, base)
+    for variable in ("ProgramFiles(x86)", "ProgramW6432", "ProgramFiles"):
+        program_files = os.environ.get(variable)
+        if program_files:
+            candidates.append(Path(program_files) / APP)
+    return next((folder for folder in candidates if (folder / f"{APP}.dll").is_file()),
+                candidates[0])
+
+
 def main():
     # Redirected Windows consoles may use a legacy code page.
     sys.stdout.reconfigure(errors="backslashreplace")
@@ -353,15 +367,10 @@ def main():
     parser.add_argument("language", nargs="?", choices=("en",),
                         help="optional English language code")
     parser.add_argument("--folder", type=Path,
-                        help=f"Control Center folder (default: {APP} beside the script or repo)")
+                        help=f"folder containing {APP}.dll (standard install is detected)")
     parser.add_argument("--dry-run", action="store_true", help="validate without writing files")
     args = parser.parse_args()
-    script_folder = Path(__file__).resolve().parent
-    folder = args.folder
-    if folder is None:
-        folder = script_folder / APP
-        if not folder.exists() and (script_folder.parent / APP).is_dir():
-            folder = script_folder.parent / APP
+    folder = args.folder if args.folder is not None else default_folder()
     dll = folder.resolve() / f"{APP}.dll"
     backup = dll.with_name(dll.name + ".original")
 
@@ -391,6 +400,10 @@ def main():
         atomic_write(dll, patched)
         print(f"Applied English patch to {dll}")
         print(f"Original backup: {backup}")
+    except PermissionError as error:
+        parser.exit(1, f"Access denied: {error}\n"
+                       "Close Control Center and run the patcher from an administrator terminal "
+                       "if the target is under Program Files.\n")
     except (OSError, ValueError, KeyError, struct.error) as error:
         parser.exit(1, f"Patch failed: {error}\n")
 
